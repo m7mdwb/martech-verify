@@ -19,10 +19,11 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from urllib.parse import parse_qsl, unquote
+from urllib.parse import parse_qsl
 
 # Vendored into this folder by tools/sync_shared.py so the skill works when copied alone.
-from _shared import LoadError, SEVERITY_ORDER, load_values, redact, split_url, wrap, use_utf8_stdout  # noqa: E402
+from _shared import (LoadError, SEVERITY_ORDER, load_values, redact, split_url, unquote_fully, wrap,
+                     use_utf8_stdout)  # noqa: E402
 
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
             "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic")
@@ -44,7 +45,8 @@ RECOGNISED_MEDIUM = [
 ]
 # The near-misses seen most often, and what they were meant to be.
 MEDIUM_SUGGESTIONS = {
-    "social paid": "paid-social", "cost per click": "cpc", "pay per click": "cpc", "adwords": "cpc",
+    "social paid": "paid-social", "cost per click": "cpc", "googleads": "cpc", "bingads": "cpc",
+    "metaads": "paid-social", "linkedinads": "paid-social", "fbads": "paid-social", "pay per click": "cpc", "adwords": "cpc",
     "google ads": "cpc", "newsletter": "email", "mail": "email", "emails": "email",
     "facebook": "paid-social", "linkedin": "paid-social", "instagram": "paid-social",
     "organic social": "social", "socialmedia": "social", "banner ad": "display",
@@ -131,11 +133,14 @@ def safe_example(url: str) -> str:
     value leaves the original email recoverable in the JSON ``example`` field, so decode
     the display copy before applying the same redaction as the finding itself.
     """
-    return redact_emails(unquote(url))
+    return redact_emails(unquote_fully(url))
 
 
 def redact_emails(text: str) -> str:
-    return EMAIL_RE.sub(lambda match: redact(match.group(0), "email"), text)
+    """Redact emails, including percent-encoded ones. Text with no email is returned as is."""
+    decoded = unquote_fully(text)
+    redacted = EMAIL_RE.sub(lambda match: redact(match.group(0), "email"), decoded)
+    return text if redacted == decoded else redacted
 
 
 def lint_url(url: str, site: str | None) -> list[Issue]:
@@ -159,7 +164,7 @@ def lint_url(url: str, site: str | None) -> list[Issue]:
         if value != value.strip() or " " in value:
             out.append(Issue("whitespace", key, value,
                              re.sub(r"\s+", "-", value.strip()).lower(), url))
-        for m in EMAIL_RE.finditer(value):
+        for m in EMAIL_RE.finditer(unquote_fully(value)):
             out.append(Issue("pii_in_utm", key, redact(m.group(0), "email"),
                              "remove the merge field from the tagged link", url))
 

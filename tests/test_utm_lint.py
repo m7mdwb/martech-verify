@@ -94,7 +94,21 @@ UNITS = [
     ("a medium naming ads still suggests cpc",
      lambda: [i.suggestion for i in lint.lint_url(
          "https://x.test/?utm_source=x&utm_medium=search_ads&utm_campaign=c", None)] == ["cpc"]),
+    ("run-together ad platform names keep their suggestion",
+     lambda: [lint.lint_url(f"https://x.test/?utm_source=x&utm_medium={m}&utm_campaign=c", None)[0]
+              .suggestion for m in ("googleads", "bingads", "metaads", "linkedinads", "fbads")]
+     == ["cpc", "cpc", "paid-social", "paid-social", "paid-social"]),
+    ("a double-encoded email in utm_content is found and not printed",
+     lambda: _double_encoded_ok()),
 ]
+
+
+def _double_encoded_ok() -> bool:
+    url = "https://x.test/?utm_source=a&utm_medium=email&utm_campaign=c&utm_content=jane%2540gmail.com"
+    report = lint.build_report([url], None)
+    blob = json.dumps(report).lower()
+    return ({r["rule"] for r in report["findings"]} == {"pii_in_utm"}
+            and "jane" not in blob.replace("j***", "") and "gmail.com" not in blob.replace("g***.com", ""))
 
 
 def main() -> int:
