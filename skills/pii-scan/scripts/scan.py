@@ -180,6 +180,7 @@ def safe_location(text: str) -> str:
     out = EMAIL_RE.sub(lambda m: redact(m.group(0), "email"), text)
     out = JWT_RE.sub(lambda m: redact(m.group(0), "jwt"), out)
     out = E164_RE.sub(lambda m: redact(m.group(0), "phone"), out)
+    out = SEPARATED_PHONE_RE.sub(lambda m: redact(m.group(0), "phone"), out)
     out = IBAN_RE.sub(
         lambda m: redact(m.group(0), "iban") if iban_ok(m.group(0)) else m.group(0), out)
     return CARD_CANDIDATE_RE.sub(_card, out)
@@ -301,7 +302,7 @@ def scan_entry(entry: str) -> list[Finding]:
     # unverified guess. Found by reading the scanner's own output against a fixture whose
     # answer was known.
     parts = split_url(raw)
-    location = safe_location((parts.path or raw)[:80])
+    location = safe_location(parts.path or raw)[:80]
 
     findings: list[Finding] = []
     pairs = parse_qsl(parts.query, keep_blank_values=True) if parts.query else []

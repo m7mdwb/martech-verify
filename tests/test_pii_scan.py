@@ -81,6 +81,12 @@ UNIT = [
     ("a URL urlsplit rejects is still scanned, not a traceback",
      lambda: {f.kind for f in scan.scan_entry("http://[oops/a?email=jo.bloggs%40gmail.com")}
      == {"email"}),
+    ("an email cut by the 80-character location limit is not left half-visible",
+     lambda: "jane.doe@gmail" not in "".join(
+         f.location for f in scan.scan_entry("https://x.test/" + "a" * 64 + "/jane.doe@gmail.com"))),
+    ("a separated phone number in a path is not echoed as the location",
+     lambda: "555-123-4567" not in "".join(
+         f.location for f in scan.scan_entry("https://x.test/call/555-123-4567"))),
 ]
 
 
