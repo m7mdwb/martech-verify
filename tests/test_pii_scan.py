@@ -87,7 +87,23 @@ UNIT = [
     ("a separated phone number in a path is not echoed as the location",
      lambda: "555-123-4567" not in "".join(
          f.location for f in scan.scan_entry("https://x.test/call/555-123-4567"))),
+    ("a host-only URL carrying an email is still scanned",
+     lambda: {f.kind for f in scan.scan_entry("https://jane.doe@gmail.com")} == {"email"}),
+    ("a space-separated card in a path is redacted as a card, not as a phone",
+     lambda: _no_leak("https://shop.example.org/r/4539 5787 6362 1486/x", ("6362", "5787", "1486"))),
+    ("a percent-encoded card in a path is decoded before redaction",
+     lambda: _no_leak("https://shop.example.org/receipt/4539%205787%206362%201486/x",
+                      ("6362", "5787", "1486"))),
+    ("an empty path never falls back to printing the raw query",
+     lambda: _no_leak("https://shop.example.org?email=jane.doe%40gmail.com&password=hunter2",
+                      ("hunter2", "jane.doe", "gmail"))),
 ]
+
+
+def _no_leak(url: str, secrets: tuple) -> bool:
+    found = scan.scan_entry(url)
+    shown = "".join(f.location + f.sample for f in found)
+    return bool(found) and not any(s in shown for s in secrets)
 
 
 def main() -> int:

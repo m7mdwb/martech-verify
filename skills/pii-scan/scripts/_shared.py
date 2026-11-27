@@ -18,7 +18,7 @@ import json
 import re
 import sys
 from collections import Counter
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 
 class LoadError(ValueError):
@@ -68,6 +68,16 @@ def split_url(url: str):
         return urlsplit(url)
     except ValueError:
         return urlsplit(re.sub(r"^(?:[^/?#]*:)?//[^/?#]*", "//host", url))
+
+
+def unquote_fully(text: str, limit: int = 5) -> str:
+    """Percent-decode until stable, so a double-encoded value ("%2540") is seen as it is."""
+    for _ in range(limit):
+        decoded = unquote(text)
+        if decoded == text:
+            break
+        text = decoded
+    return text
 
 
 def decode_bytes(raw: bytes) -> str:

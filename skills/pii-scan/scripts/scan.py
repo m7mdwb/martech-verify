@@ -24,7 +24,8 @@ from collections import Counter, defaultdict
 from urllib.parse import parse_qsl, unquote, unquote_plus
 
 # Vendored into this folder by tools/sync_shared.py so the skill works when copied alone.
-from _shared import LoadError, SEVERITY_ORDER, load_values, redact, split_url, wrap, use_utf8_stdout  # noqa: E402
+from _shared import (LoadError, SEVERITY_ORDER, load_values, redact, split_url, unquote_fully, wrap,
+                     use_utf8_stdout)  # noqa: E402
 
 # A VALUE signal means the value itself verifies (parses, passes Luhn, checksums). A NAME signal
 # is only the parameter name and is never reported as confirmed.
@@ -163,11 +164,11 @@ def safe_location(text: str) -> str:
 
     out = EMAIL_RE.sub(lambda m: redact(m.group(0), "email"), text)
     out = JWT_RE.sub(lambda m: redact(m.group(0), "jwt"), out)
-    out = E164_RE.sub(lambda m: redact(m.group(0), "phone"), out)
-    out = SEPARATED_PHONE_RE.sub(lambda m: redact(m.group(0), "phone"), out)
     out = IBAN_RE.sub(
         lambda m: redact(m.group(0), "iban") if iban_ok(m.group(0)) else m.group(0), out)
-    return CARD_CANDIDATE_RE.sub(_card, out)
+    out = CARD_CANDIDATE_RE.sub(_card, out)
+    out = E164_RE.sub(lambda m: redact(m.group(0), "phone"), out)
+    return SEPARATED_PHONE_RE.sub(lambda m: redact(m.group(0), "phone"), out)
 
 
 class Finding:
@@ -278,7 +279,8 @@ def scan_entry(entry: str) -> list[Finding]:
 
     # Parse before decoding: parse_qsl reads "+" as a space, which would corrupt "%2B3579...".
     parts = split_url(raw)
-    location = safe_location(parts.path or raw)[:80]
+    # The raw URL is never a fallback: its query is exactly what gets flagged.
+    location = safe_location(unquote_fully(parts.path))[:80] or "(no path)"
 
     findings: list[Finding] = []
     pairs = parse_qsl(parts.query, keep_blank_values=True) if parts.query else []
@@ -290,6 +292,9 @@ def scan_entry(entry: str) -> list[Finding]:
             findings.extend(scan_value(again, key, location))
     if parts.query and not pairs:
         findings.extend(scan_value(unquote_plus(parts.query), "(query)", location))
+
+    if parts.netloc:
+        findings.extend(scan_value(unquote(parts.netloc), "(host)", location))
 
     # Paths and fragments carry personal data too. unquote, not unquote_plus: "+" is literal here.
     for chunk, label in ((parts.path, "(path)"), (parts.fragment, "(fragment)")):
