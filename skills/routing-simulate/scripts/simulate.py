@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from collections import Counter, defaultdict
 
@@ -67,8 +68,9 @@ def parse_condition(text: str):
 def parse_when(when: str):
     """'a and b or c' -> [[a, b], [c]]. AND binds tighter than OR, as everyone expects."""
     groups = []
-    for disjunct in when.split(" or "):
-        clauses = [parse_condition(c) for c in disjunct.split(" and ") if c.strip()]
+    for disjunct in re.split(r"\s+or\s+", when, flags=re.IGNORECASE):
+        clauses = [parse_condition(c)
+                   for c in re.split(r"\s+and\s+", disjunct, flags=re.IGNORECASE) if c.strip()]
         if clauses:
             groups.append(clauses)
     if not groups:
@@ -142,13 +144,22 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
     default_owner = rules_doc.get("default", "unassigned")
     if not rules:
         raise RuleError("the rules file contains no rules")
+    if not isinstance(default_owner, str):
+        raise RuleError("'default' must be a text owner name")
 
     compiled = []
+    names = set()
     for i, rule in enumerate(rules):
         if "when" not in rule or "assign" not in rule:
             raise RuleError(f"rule {i + 1} needs both 'when' and 'assign'")
+        if not isinstance(rule["when"], str) or not isinstance(rule["assign"], str):
+            raise RuleError(f"rule {i + 1}: 'when' and 'assign' must both be text")
+        name = rule.get("name") or f"rule {i + 1}"
+        if not isinstance(name, str) or name in names:
+            raise RuleError(f"rule {i + 1}: names must be text and unique, got {name!r}")
+        names.add(name)
         compiled.append({
-            "name": rule.get("name") or f"rule {i + 1}",
+            "name": name,
             "groups": parse_when(rule["when"]),
             "assign": rule["assign"],
             "when": rule["when"],
@@ -166,7 +177,7 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
     assignments = Counter()
     won = Counter()
     isolated = Counter()
-    unrouted = []
+    unrouted = []       # (row number in the leads file, lead)
     stolen_by: dict[str, Counter] = defaultdict(Counter)
     match_sets: dict[str, set] = defaultdict(set)
 
@@ -184,7 +195,7 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
                 stolen_by[rule["name"]][winner["name"]] += 1
         if winner is None:
             assignments[default_owner] += 1
-            unrouted.append(lead)
+            unrouted.append((lead_index + 2, lead))
             continue
         won[winner["name"]] += 1
         target = winner["assign"]
@@ -196,6 +207,8 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
             owner = target
         assignments[owner] += 1
 
+    # Only the columns a rule tests are shown: the rest of a lead row is usually the person.
+    tested = {f.lower() for rule in compiled for f in fields_used(rule["groups"])}
     rule_stats = []
     for rule in compiled:
         name = rule["name"]
@@ -219,8 +232,9 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
         "rule_stats": rule_stats,
         "unknown_fields": unknown_fields,
         "unrouted": len(unrouted),
-        "unrouted_sample": [{k: v for k, v in lead.items() if v}
-                            for lead in unrouted[:5]],
+        "unrouted_sample": [{"row": row, **{k: v for k, v in lead.items()
+                                            if v and k.lower() in tested}}
+                            for row, lead in unrouted[:5]],
     }
 
 

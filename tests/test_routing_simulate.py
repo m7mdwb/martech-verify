@@ -55,6 +55,8 @@ CONDITIONS = [
     ("country = FR and employees < 10 or plan_interest = starter", True,
      "and binds tighter than or"),
     ("industry = software", False, "a field the lead does not carry never matches"),
+    ("country = FR AND employees < 10 OR plan_interest = starter", True,
+     "AND and OR are keywords in any case, not part of the value"),
 ]
 
 
@@ -140,6 +142,19 @@ def main() -> int:
          lambda: _raises(sim.simulate, {"rules": []}, [], [])),
         ("a rule missing 'assign' is rejected",
          lambda: _raises(sim.simulate, {"rules": [{"when": "country = DE"}]}, [], [])),
+        ("a non-string 'when' is rejected",
+         lambda: _raises(sim.simulate, {"rules": [{"when": None, "assign": "a"}]}, [], [])),
+        ("a non-string 'assign' is rejected",
+         lambda: _raises(sim.simulate, {"rules": [{"when": "a = 1", "assign": ["x"]}]}, [], [])),
+        ("a non-string default is rejected",
+         lambda: _raises(sim.simulate, {"rules": [{"when": "a = 1", "assign": "x"}],
+                                        "default": 5}, [], [])),
+        ("two rules with one name are rejected",
+         lambda: _raises(sim.simulate, {"rules": [{"name": "A", "when": "a = 1", "assign": "x"},
+                                                   {"name": "A", "when": "a = 2", "assign": "y"}]},
+                         [], [])),
+        ("unrouted samples show only fields a rule tests, never other columns",
+         lambda: _sample_is_minimal()),
     ]
     for label, fn in checks:
         ok = bool(fn())
@@ -150,6 +165,13 @@ def main() -> int:
     print("-" * 78)
     print(f"{total - fails}/{total} passed" if not fails else f"{fails} FAILED of {total}")
     return 1 if fails else 0
+
+
+def _sample_is_minimal() -> bool:
+    report, _ = run(FIX / "routing_rules.json")
+    allowed = {"row", "country", "employees", "employes", "source", "plan_interest"}
+    sample = report["unrouted_sample"]
+    return bool(sample) and all(set(row) <= allowed for row in sample)
 
 
 def _raises(fn, *args) -> bool:

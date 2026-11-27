@@ -122,7 +122,8 @@ def main() -> int:
     rules = str(ROOT / "fixtures" / "routing-simulate" / "routing_rules.json")
     cases = [("rules_invalid.json", leads), ("rules_is_a_list.json", leads),
              ("rules_bad_condition.json", leads), ("rules_empty.json", leads),
-             ("rules_no_assign.json", leads)]
+             ("rules_no_assign.json", leads),
+             ("rules_when_null.json", leads)]
     for rules_name, leads_path in cases:
         checked += 1
         proc = run([sim, "--rules", str(MAL / rules_name), "--leads", leads_path])
