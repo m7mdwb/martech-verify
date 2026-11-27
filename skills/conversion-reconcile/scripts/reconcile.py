@@ -38,10 +38,10 @@ def date_token(value: str) -> str:
     return re.split(r"[ T]", (value or "").strip(), maxsplit=1)[0]
 
 
-def slash_order(values) -> str:
+def slash_order(*columns) -> str:
     """'mdy' when a slashed date has a middle field above 12, else 'dmy'. 03/04/2024 alone
-    is ambiguous, so the column decides: one 03/14/2024 proves every row is month-first."""
-    for value in values:
+    is ambiguous, so the columns decide: one 03/14/2024 proves every row is month-first."""
+    for value in (v for column in columns for v in column):
         parts = date_token(value).split("/")
         if len(parts) == 3 and all(p.isdigit() for p in parts):
             if int(parts[0]) > 12:
@@ -312,10 +312,12 @@ def build_context(p_rows, p_fields, c_rows, c_fields, key=None):
 
     p_by_date = Counter()
     c_by_date = Counter()
+    # One order for both files: a side whose days all happen to be 12 or below cannot tell.
+    order = slash_order([r.get(date_p, "") for r in p_rows] if date_p else [],
+                        [r.get(date_c, "") for r in c_rows] if date_c else [])
     for rows, column, counts in ((p_rows, date_p, p_by_date), (c_rows, date_c, c_by_date)):
         if not column:
             continue
-        order = slash_order(r.get(column, "") for r in rows)
         for r in rows:
             d = parse_date(r.get(column, ""), order)
             if d:

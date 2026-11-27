@@ -108,6 +108,8 @@ def main() -> int:
          lambda: all(r["join_key"] == "transaction_id" for r in reports.values())),
         ("a 30% gap no detector can name is not called 'agreement', and exits 1",
          lambda: _unnamed_gap() == (1, False)),
+        ("a US-format shift is found even when one side only has days up to 12",
+         lambda: _us_shift_found()),
         ("a time after the date does not hide the date",
          lambda: reconcile.parse_date("3/4/2024 10:15") == datetime.date(2024, 4, 3)
          and reconcile.parse_date("2024-03-04T10:15:00Z") == datetime.date(2024, 3, 4)),
@@ -127,6 +129,20 @@ def main() -> int:
     print("-" * 78)
     print(f"{total - fails}/{total} passed" if not fails else f"{fails} FAILED of {total}")
     return 1 if fails else 0
+
+
+def _us_shift_found() -> bool:
+    counts = [5, 30, 8, 25, 6, 40, 7, 22, 9, 35, 4, 28]
+    p_rows, c_rows = [], []
+    n = 0
+    for day, count in enumerate(counts, 1):
+        for _ in range(count):
+            n += 1
+            p_rows.append({"transaction_id": f"T{n}", "date": f"03/{day:02d}/2024"})
+            c_rows.append({"transaction_id": f"T{n}", "date": f"03/{day + 1:02d}/2024"})
+    ctx = reconcile.build_context(p_rows, ["transaction_id", "date"],
+                                  c_rows, ["transaction_id", "date"])
+    return "timezone_or_window_mismatch" in [d["cause"] for d in reconcile.build_report(ctx)["diagnoses"]]
 
 
 def _unnamed_gap() -> tuple[int, bool]:
