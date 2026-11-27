@@ -323,10 +323,6 @@ def scan_entry(entry: str) -> list[Finding]:
     for chunk, label in ((parts.path, "(path)"), (parts.fragment, "(fragment)")):
         if chunk:
             findings.extend(scan_value(unquote(chunk), label, location))
-
-    # A bare value with no URL structure at all (an event-parameter export column).
-    if not parts.query and not parts.path and not parts.fragment:
-        findings.extend(scan_value(raw, "(value)", location))
     return findings
 
 

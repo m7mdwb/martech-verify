@@ -195,8 +195,7 @@ def lint_url(url: str, site: str | None) -> list[Issue]:
         out.append(Issue("self_referral", "utm_source", utm["utm_source"],
                          "remove the tags from internal links", url))
 
-    if any(c in utm for c in CLICK_IDS if c in ("gclid", "gbraid", "wbraid", "dclid")) \
-            and utm.get("utm_source"):
+    if any(c in utm for c in ("gclid", "gbraid", "wbraid", "dclid")) and utm.get("utm_source"):
         out.append(Issue("autotagging_conflict", "utm_source", utm["utm_source"],
                          "drop the manual tags on Google Ads links", url))
     return out
