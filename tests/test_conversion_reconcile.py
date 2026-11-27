@@ -10,6 +10,7 @@ cause and the clean pair is checked for silence.
 """
 from __future__ import annotations
 
+import datetime
 import pathlib
 import subprocess
 import sys
@@ -104,6 +105,12 @@ def main() -> int:
          lambda: reports["timezone_offset"]["ratio"] == 1.0),
         ("join key auto-detected as transaction_id",
          lambda: all(r["join_key"] == "transaction_id" for r in reports.values())),
+        ("a time after the date does not hide the date",
+         lambda: reconcile.parse_date("3/4/2024 10:15") == datetime.date(2024, 4, 3)
+         and reconcile.parse_date("2024-03-04T10:15:00Z") == datetime.date(2024, 3, 4)),
+        ("a column with a day above 12 in the middle is read month-first",
+         lambda: reconcile.slash_order(["03/04/2024", "03/14/2024"]) == "mdy"
+         and reconcile.parse_date("03/04/2024", "mdy") == datetime.date(2024, 3, 4)),
     ]
     for label, fn in checks:
         try:

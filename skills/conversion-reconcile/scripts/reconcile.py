@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
@@ -33,12 +34,29 @@ DIMENSIONS = ("page_path", "page_location", "landing_page", "event_name", "conve
 MATERIAL_RATIO = 0.05
 
 
-def parse_date(value: str):
-    v = (value or "").strip()[:10]
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d"):
+def date_token(value: str) -> str:
+    return re.split(r"[ T]", (value or "").strip(), maxsplit=1)[0]
+
+
+def slash_order(values) -> str:
+    """'mdy' when a slashed date has a middle field above 12, else 'dmy'. 03/04/2024 alone
+    is ambiguous, so the column decides: one 03/14/2024 proves every row is month-first."""
+    for value in values:
+        parts = date_token(value).split("/")
+        if len(parts) == 3 and all(p.isdigit() for p in parts):
+            if int(parts[0]) > 12:
+                return "dmy"
+            if int(parts[1]) > 12:
+                return "mdy"
+    return "dmy"
+
+
+def parse_date(value: str, order: str = "dmy"):
+    slashed = ("%d/%m/%Y", "%m/%d/%Y") if order == "dmy" else ("%m/%d/%Y", "%d/%m/%Y")
+    for fmt in ("%Y-%m-%d", *slashed, "%Y/%m/%d"):
         try:
-            return datetime.strptime(v, fmt).date()
-        except (ValueError, TypeError):
+            return datetime.strptime(date_token(value), fmt).date()
+        except ValueError:
             continue
     return None
 
@@ -245,7 +263,7 @@ DETECTORS = (detect_key_mismatch, detect_duplicate_ids, detect_concentrated_exce
 
 # --------------------------------------------------------------------------------------
 
-def build_context(p_rows, p_fields, c_rows, c_fields, key=None, verbose=True):
+def build_context(p_rows, p_fields, c_rows, c_fields, key=None):
     if key:
         missing_from = []
         if key not in p_fields:
@@ -298,16 +316,14 @@ def build_context(p_rows, p_fields, c_rows, c_fields, key=None, verbose=True):
 
     p_by_date = Counter()
     c_by_date = Counter()
-    if date_p:
-        for r in p_rows:
-            d = parse_date(r.get(date_p, ""))
+    for rows, column, counts in ((p_rows, date_p, p_by_date), (c_rows, date_c, c_by_date)):
+        if not column:
+            continue
+        order = slash_order(r.get(column, "") for r in rows)
+        for r in rows:
+            d = parse_date(r.get(column, ""), order)
             if d:
-                p_by_date[d] += 1
-    if date_c:
-        for r in c_rows:
-            d = parse_date(r.get(date_c, ""))
-            if d:
-                c_by_date[d] += 1
+                counts[d] += 1
 
     return {
         "key": key_p, "key_crm": key_c,
