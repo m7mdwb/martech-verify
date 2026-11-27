@@ -21,10 +21,10 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from urllib.parse import parse_qsl, unquote, unquote_plus, urlsplit
+from urllib.parse import parse_qsl, unquote, unquote_plus
 
 # Vendored into this folder by tools/sync_shared.py so the skill works when copied alone.
-from _shared import LoadError, SEVERITY_ORDER, load_values, redact, wrap, use_utf8_stdout  # noqa: E402
+from _shared import LoadError, SEVERITY_ORDER, load_values, redact, split_url, wrap, use_utf8_stdout  # noqa: E402
 
 # --------------------------------------------------------------------------------------
 # What counts as personal data
@@ -300,7 +300,7 @@ def scan_entry(entry: str) -> list[Finding]:
     # " 35799123456" and a verified E.164 phone number silently degrades into an
     # unverified guess. Found by reading the scanner's own output against a fixture whose
     # answer was known.
-    parts = urlsplit(raw if "://" in raw else ("//host" + raw if raw.startswith("/") else raw))
+    parts = split_url(raw)
     location = safe_location((parts.path or raw)[:80])
 
     findings: list[Finding] = []

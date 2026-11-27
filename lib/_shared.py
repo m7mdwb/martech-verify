@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 import sys
 from collections import Counter
+from urllib.parse import urlsplit
 
 
 class LoadError(ValueError):
@@ -62,6 +64,16 @@ def use_utf8_stdout() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")
         except (AttributeError, ValueError):
             pass        # already wrapped, or not a real stream
+
+
+def split_url(url: str):
+    """urlsplit for exports: accepts a bare path, and survives hosts it rejects ("http://[x")."""
+    if "://" not in url and url.startswith("/"):
+        url = "//host" + url
+    try:
+        return urlsplit(url)
+    except ValueError:
+        return urlsplit(re.sub(r"^(?:[^/?#]*:)?//[^/?#]*", "//host", url))
 
 
 def decode_bytes(raw: bytes) -> str:

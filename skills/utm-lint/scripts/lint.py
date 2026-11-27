@@ -19,10 +19,10 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_qsl, unquote
 
 # Vendored into this folder by tools/sync_shared.py so the skill works when copied alone.
-from _shared import LoadError, SEVERITY_ORDER, load_values, redact, wrap, use_utf8_stdout  # noqa: E402
+from _shared import LoadError, SEVERITY_ORDER, load_values, redact, split_url, wrap, use_utf8_stdout  # noqa: E402
 
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
             "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic")
@@ -121,7 +121,7 @@ def classify_medium(medium: str) -> str | None:
 
 def parse(url: str) -> tuple[dict, list[tuple[str, str]], str]:
     """Return (utm dict, raw pairs, host). Raw pairs are kept so duplicates survive."""
-    parts = urlsplit(url if "://" in url else "//host" + url if url.startswith("/") else url)
+    parts = split_url(url)
     pairs = parse_qsl(parts.query, keep_blank_values=True)
     utm = {k.lower(): v for k, v in pairs if k.lower() in UTM_KEYS or k.lower() in CLICK_IDS}
     return utm, pairs, (parts.netloc or "").lower().removeprefix("www.")

@@ -38,7 +38,7 @@ except Exception:  # noqa: BLE001
 CSV_LIKE = ["empty.csv", "whitespace_only.csv", "header_only.csv", "single_column.txt",
             "ragged_rows.csv", "duplicate_headers.csv", "bom.csv", "cp1252.csv",
             "semicolons.csv", "tabs.tsv", "broken_jsonl.jsonl", "binary.csv",
-            "huge_field.csv", "no_trailing_newline.csv", "crlf.csv", "nul_bytes.csv"]
+            "huge_field.csv", "no_trailing_newline.csv", "crlf.csv", "nul_bytes.csv", "bad_url.csv"]
 
 MUST_REJECT = {"empty.csv", "whitespace_only.csv", "header_only.csv", "ragged_rows.csv",
                "duplicate_headers.csv", "broken_jsonl.jsonl", "binary.csv", "nul_bytes.csv"}

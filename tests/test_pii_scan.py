@@ -78,6 +78,9 @@ UNIT = [
     ("base64 decoder returns the address",
      lambda: scan.maybe_base64("bWFyaWEua2FsbGlzQGdtYWlsLmNvbQ==") == "maria.kallis@gmail.com"),
     ("base64 decoder ignores ordinary words", lambda: scan.maybe_base64("newsletter") is None),
+    ("a URL urlsplit rejects is still scanned, not a traceback",
+     lambda: {f.kind for f in scan.scan_entry("http://[oops/a?email=jo.bloggs%40gmail.com")}
+     == {"email"}),
 ]
 
 

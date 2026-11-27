@@ -73,6 +73,10 @@ UNITS = [
     ("encoded emails are redacted in URL examples",
      lambda: "m***@g***.com" in lint.safe_example(
          "https://x.test/?utm_content=maria.kallis%40gmail.com")),
+    ("a URL urlsplit rejects is still linted, not a traceback",
+     lambda: {i.rule for i in lint.lint_url(
+         "http://[oops/p?utm_source=x&utm_medium=newsletter&utm_campaign=c", None)}
+      == {"unmapped_medium"}),
 ]
 
 
