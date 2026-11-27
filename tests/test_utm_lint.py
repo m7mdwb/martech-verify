@@ -77,6 +77,12 @@ UNITS = [
      lambda: {i.rule for i in lint.lint_url(
          "http://[oops/p?utm_source=x&utm_medium=newsletter&utm_campaign=c", None)}
       == {"unmapped_medium"}),
+    ("emails inside case-drift and whitespace findings are redacted too",
+     lambda: "jane@gmail.com" not in json.dumps(lint.build_report([
+         "https://x.test/?utm_source=a&utm_medium=email&utm_campaign=c&utm_content=Jane@Gmail.com",
+         "https://x.test/?utm_source=a&utm_medium=email&utm_campaign=c&utm_content=jane@gmail.com",
+         "https://x.test/?utm_source=a&utm_medium=email&utm_campaign=c&utm_content=jane@gmail.com%20",
+     ], None)).lower()),
 ]
 
 

@@ -134,8 +134,11 @@ def safe_example(url: str) -> str:
     value leaves the original email recoverable in the JSON ``example`` field, so decode
     the display copy before applying the same redaction as the finding itself.
     """
-    decoded = unquote(url)
-    return EMAIL_RE.sub(lambda match: redact(match.group(0), "email"), decoded)
+    return redact_emails(unquote(url))
+
+
+def redact_emails(text: str) -> str:
+    return EMAIL_RE.sub(lambda match: redact(match.group(0), "email"), text)
 
 
 def lint_url(url: str, site: str | None) -> list[Issue]:
@@ -245,7 +248,8 @@ def build_report(values: list[str], site: str | None) -> dict:
         i, severity = g["issue"], RULES[g["issue"].rule][0]
         severities[severity] += g["count"]
         rows.append({"rule": i.rule, "severity": severity, "parameter": i.param,
-                     "value": i.value, "suggestion": i.suggestion, "count": g["count"],
+                     "value": redact_emails(i.value), "suggestion": redact_emails(i.suggestion),
+                     "count": g["count"],
                      "example": safe_example(i.example)[:110]})
     rows.sort(key=lambda r: (SEVERITY_ORDER.index(r["severity"]), -r["count"], r["rule"]))
 
