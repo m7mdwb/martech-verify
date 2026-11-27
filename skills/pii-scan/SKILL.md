@@ -35,8 +35,8 @@ Reach for it when someone asks any of these:
 
 - "Are we sending PII to Google Analytics?"
 - "We got a privacy complaint / a DPA question about our tracking."
-- "We're about to switch on server-side tagging" — check what is already in the URLs first.
-- "Audit our GA4 setup" — configuration audits do not read values, so they never find this.
+- "We're about to switch on server-side tagging." Check what is already in the URLs first.
+- "Audit our GA4 setup." Configuration audits do not read values, so they never find this.
 - Before a migration, a new consent tool, or handing an analytics property to an agency.
 
 ## Why it matters
@@ -71,14 +71,14 @@ name for it, and `--json` when the output feeds something else.
 
 Every finding carries a signal marker, and the distinction matters:
 
-- `!` **value verified** — the value itself is personal data. The email parses, the card
+- `!` **value verified.** The value itself is personal data. The email parses, the card
   passes Luhn, the IBAN checksum is correct. This is not a guess.
-- `?` **parameter name only** — the parameter is called `email` or `fname`, and the value
+- `?` **parameter name only.** The parameter is called `email` or `fname`, and the value
   was not independently verifiable. Worth investigating, not worth an incident report.
 
 Severities: `critical` is verified personal data or a credential. `high` is a strong name
 signal or a documented test card. `medium` is an uncorroborated pattern, or a PII-named
-parameter that is currently empty — which still means the plumbing exists and will carry a
+parameter that is currently empty, which still means the plumbing exists and will carry a
 real value the first time someone fills that field in.
 
 ## What to tell the user afterwards
@@ -90,7 +90,7 @@ the ordering of those steps is the important part and it is always the same:
    much, a redirect that carries a parameter through. Until that is fixed, everything else
    is cleanup.
 2. **Then configure the platform.** GA4's Redact data setting for email and phone, and the
-   URL query parameter exclusion list. Both are second lines of defence — they only catch
+   URL query parameter exclusion list. Both are second lines of defence. They only catch
    what they recognise.
 3. **Then decide about the data already collected.** Card numbers, IBANs and credentials
    are an incident, not a settings change: the value has also reached server logs, any CDN
@@ -98,7 +98,7 @@ the ordering of those steps is the important part and it is always the same:
 
 ## What it will not do
 
-- It does not read your GA4 property. It reads a file. That is deliberate — the whole
+- It does not read your GA4 property. It reads a file. That is deliberate, because the whole
   point is that it needs no access grant, no OAuth, and no vendor subscription.
 - It does not print unredacted values, in the table, the locations, or the JSON.
 - It does not claim a finding is confirmed when only the parameter name looked suspicious.
@@ -116,5 +116,5 @@ python tests/test_pii_scan.py
 
 The fixture carries twelve planted defects and the test asserts the scanner finds exactly
 those and invents nothing. It also asserts that no personal value from the fixture appears
-in full anywhere in the report — that test failed on first run and caught the scanner
+in full anywhere in the report. That test failed on first run and caught the scanner
 reprinting a card number that sat in a URL path.

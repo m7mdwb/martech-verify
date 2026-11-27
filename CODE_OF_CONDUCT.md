@@ -2,7 +2,7 @@
 
 ## Our standard
 
-Martech Verify is an evidence-first project. Discussion should make the software safer,
+MarTech Verify is an evidence-first project. Discussion should make the software safer,
 clearer and more useful while treating every participant with respect.
 
 Expected behavior includes:

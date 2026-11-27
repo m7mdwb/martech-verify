@@ -20,9 +20,9 @@ reconciler instead of debating attribution in the abstract.
    Python 3 interpreter. In Claude Code, `${CLAUDE_SKILL_DIR}` is this skill directory;
    in other hosts use the skill path supplied by the host. Quote every path. Let key
    auto-detection run first; pass `--key NAME` when the shared field has another name.
-4. Interpret exit codes exactly: `0` means no material divergence shape was diagnosed, `1`
-   means one or more evidence-backed diagnoses were produced, and `2` means the inputs could
-   not support a trustworthy comparison. On `2`, relay the corrective message and stop.
+4. Interpret exit codes exactly: `0` means no material divergence, `1`
+   means the totals differ materially (with ranked causes when a shape fits, or a statement that
+   none does), and `2` means the inputs could not support a trustworthy comparison. On `2`, relay the corrective message and stop.
 5. Report the join quality and ratio before the ranked causes. Lead with the top cause's
    evidence and next check, but retain credible secondary causes. Never turn a heuristic
    confidence weight into a calibrated probability.
@@ -38,8 +38,8 @@ correct merely because no known divergence shape fired.
 - Before presenting any number to a board, an investor or a budget owner.
 - After a tracking migration, a consent tool rollout, or a move to server-side tagging.
 
-Configuration audits cannot answer these. The container can be entirely valid — correct
-tags, no orphans, clean naming — while the numbers coming out of it are wrong. That failure
+Configuration audits cannot answer these. The container can be entirely valid, with correct
+tags, no orphans and clean naming, while the numbers coming out of it are wrong. That failure
 only becomes visible when two systems are put side by side.
 
 ## How to run it
@@ -83,7 +83,7 @@ fired it:
 
 ## Reading the output
 
-Diagnoses are ranked by **how well the divergence fits that shape** — not by how likely the
+Diagnoses are ranked by **how well the divergence fits that shape**, not by how likely the
 fix is to work, and not by severity. The confidence number is a goodness of fit.
 
 **Read the evidence line before acting on the label.** Every diagnosis states the counts
@@ -92,8 +92,8 @@ and shares that produced it, so it can be checked against the data rather than b
 More than one can be true at once, and often is: a duplicated event will also produce a
 flat 2x ratio, so both appear, most specific first.
 
-Silence is a real answer. When nothing fits, the tool says the two exports do not disagree
-in any way it can name — which is deliberately not the same claim as "your tracking is
+Silence is a real answer. When the totals agree and nothing fits, the tool says the two exports do not disagree
+in any way it can name. That is deliberately not the same claim as "your tracking is
 correct."
 
 ## What to tell the user afterwards
@@ -127,5 +127,5 @@ python tests/test_conversion_reconcile.py
 Four synthetic scenarios ship with the repo: one clean, one with duplicated events, one
 with a trigger firing on a single path, one with a one-day timezone offset. The test
 asserts each gets the **right** top diagnosis and that the three faulty ones get three
-**different** ones — a detector that always answered "duplicate events" would pass a
+**different** ones. A detector that always answered "duplicate events" would pass a
 single-scenario test and be worthless.

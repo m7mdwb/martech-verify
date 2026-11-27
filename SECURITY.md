@@ -4,8 +4,8 @@
 
 | Version | Security fixes |
 |---|---|
-| 0.2.x | Yes |
-| 0.1.x and earlier | No |
+| 0.3.x | Yes |
+| 0.2.x and earlier | No |
 
 ## Reporting a vulnerability
 

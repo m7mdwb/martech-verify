@@ -34,7 +34,7 @@ semantics. Any proposed rule change remains a recommendation until the user auth
 
 - "Some leads aren't reaching anyone."
 - "A rep says they stopped getting leads three weeks ago."
-- Before a territory change, a headcount change, or a new segment — simulate first.
+- Before a territory change, a headcount change, or a new segment. Simulate first.
 - Auditing routing you inherited, in LeanData, HubSpot, Salesforce assignment rules, or
   something someone built in a workflow tool.
 - After anyone edits routing, because routing is the one system where a change is invisible
@@ -46,7 +46,7 @@ failures are all silent: nothing errors, leads simply go to the wrong place or n
 ## The rules format
 
 JSON, and deliberately small. One condition string per rule: comparisons joined by `and`
-and `or`, `and` binding tighter, no nesting and no parentheses. A routing language that
+and `or` in any case, `and` binding tighter, no nesting and no parentheses. A routing language that
 needs a manual does not get maintained, and a rule that cannot be written this way is one
 nobody on the revenue team can read either.
 
@@ -77,7 +77,7 @@ act of writing them out in one file is usually where the first surprise turns up
 python skills/routing-simulate/scripts/simulate.py --rules routing.json --leads leads.csv [--json]
 ```
 
-The leads CSV is any export with the fields the rules test — country, employee count,
+The leads CSV is any export with the fields the rules test: country, employee count,
 source, plan, industry, whatever the routing actually uses. Real leads matter more than
 many leads: a hundred rows of last month beats a synthetic thousand.
 
@@ -85,11 +85,11 @@ many leads: a hundred rows of last month beats a synthetic thousand.
 
 | Problem | Why it is silent in production |
 |---|---|
-| `unknown_field` | A rule tests a field no lead carries — `employes` for `employees`. It never matches and never errors. |
+| `unknown_field` | A rule tests a field no lead carries, such as `employes` for `employees`. It never matches and never errors. |
 | `dead_rule` | A rule for a segment that does not exist in the data. Someone's plan for a market that never arrived. |
 | `shadowed_rule` | The rule matches leads and wins none, because a broader rule above it takes them all. This is the expensive one and the hardest to see by reading the file. |
 | `broader_rule_above` | A partial version of the same thing: a rule loses most of its matches to something above it that matches everything it matches and more. |
-| `unrouted_leads` | Leads that match nothing and fall to the default. Reported with a sample, so you can see what they have in common. |
+| `unrouted_leads` | Leads that match nothing and fall to the default. Reported with a sample (row number and the columns the rules test, never the rest of the row), so you can see what they have in common. |
 | `load_imbalance` | One owner receiving several times what the lightest receives. |
 
 **A catch-all placed below the specific rules is correct design and is never reported**,
@@ -100,7 +100,7 @@ difference between a useful report and one that flags every well-ordered routing
 
 The distribution comes first, because "where do leads actually land" is the question people
 have. Then every rule with how many leads it matched *in isolation* against how many it
-actually *won* — the gap between those two numbers is where all the interesting failures
+actually *won*. The gap between those two numbers is where all the interesting failures
 live.
 
 Silence means every rule fires and every lead lands somewhere. That is a real result, and
@@ -121,7 +121,7 @@ it is worth re-running after any routing change to keep it.
 
 - It does not connect to any CRM or routing tool. You transcribe the rules; that is the
   point, and it is where half the findings come from.
-- It does not model time — round-robin is simulated in file order, not against who was on
+- It does not model time. Round-robin is simulated in file order, not against who was on
   holiday.
 - It does not know your intent. A dead rule may be deliberate, for a market you are about
   to enter. It reports the fact and leaves the judgement to you.
@@ -133,5 +133,5 @@ python tests/test_routing_simulate.py
 ```
 
 Two routing files over the same thirty leads: one with four planted faults and the repaired
-version of it. The repaired one must be **completely silent** — a linter that still
+version of it. The repaired one must be **completely silent**, because a linter that still
 complains after you have fixed everything it asked for is one nobody fixes anything for.

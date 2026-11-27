@@ -56,6 +56,6 @@ is limited to the supplied files and the deterministic checks that actually ran.
 
 ## If no usable files are present
 
-Ask one focused question: which outcome matters now—privacy leakage, campaign tagging,
+Ask one focused question: is the priority privacy leakage, campaign tagging,
 conversion disagreement, or lead routing? Then request only the file or pair of files the
 chosen specialist requires. Do not make the user learn all four tools before they can begin.

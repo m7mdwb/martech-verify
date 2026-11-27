@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve Martech Verify. Never attach production exports, credentials, or real personal data. For vulnerabilities, use private reporting instead of this form.
+        Thanks for helping improve MarTech Verify. Never attach production exports, credentials, or real personal data. For vulnerabilities, use private reporting instead of this form.
   - type: dropdown
     id: skill
     attributes:

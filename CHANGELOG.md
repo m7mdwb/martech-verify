@@ -1,6 +1,24 @@
 # Changelog
 
-## v0.3.0 — 2026-09-01
+## Unreleased
+
+### Fixed
+
+- `pii-scan` and `utm-lint` no longer crash on a URL that `urlsplit` rejects, such as
+  `http://[oops/a?email=...`. The query is still scanned.
+- `pii-scan` redacts a location before cutting it to 80 characters, so an email split by the
+  cut is no longer printed, and separated phone numbers are redacted in locations.
+- `utm-lint` redacts emails in every finding value and suggestion, not only `pii_in_utm`.
+- `utm-lint` counts each URL behind a case or spelling variant instead of counting one per
+  variant, and no longer suggests `cpc` for a medium that merely contains "ad".
+- `conversion-reconcile` reads dates that carry a time and decides month-first or day-first
+  per column. A gap of more than 5% that matches no known shape is reported as a gap and
+  exits 1. It used to print "the two sides agree" and exit 0.
+- `routing-simulate` accepts `AND` and `OR` in any case, rejects non-text `when`, `assign`,
+  `default` and duplicate rule names with exit 2, and shows only rule-tested columns and a
+  row number for unrouted leads.
+
+## v0.3.0 (2026-09-01)
 
 - Connect `$martech-audit` findings to MarTech Change Guard through a compact change brief.
 - Define the shared diagnose → plan → approve → verify safety loop.
@@ -8,7 +26,7 @@
 - Add the real-output connected walkthrough and MP4 recording.
 - Standardize the human-facing product name as MarTech Verify.
 
-## v0.2.0 — 2026-09-01
+## v0.2.0 (2026-09-01)
 
 The agent-ready release. MarTech Verify is now installable as a Codex or Claude Code bundle
 and has one plain-language front door for marketers who do not know which check to run.

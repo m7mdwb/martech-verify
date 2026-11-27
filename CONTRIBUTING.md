@@ -1,6 +1,6 @@
 # Contributing
 
-Martech Verify accepts focused fixes and detectors that strengthen its core promise:
+MarTech Verify accepts focused fixes and detectors that strengthen its core promise:
 evidence-based verification over local marketing and revenue exports, without connectors,
 accounts or production-system access.
 

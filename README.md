@@ -8,8 +8,8 @@ act on: where personal data is leaking, which campaign links are broken, why con
 disagree, and where lead-routing rules fail. No SaaS account, API key, or connector.
 
 > Companion project: **[martech-change-guard](https://github.com/m7mdwb/martech-change-guard)**
-> answers the other half, *is it safe to make this change?* — a preflight, verification and
-> rollback layer for bulk CRM edits. Same rules: local exports, no connectors, no dependencies.
+> answers the other half, *is it safe to make this change?* It is a preflight, verification
+> and rollback layer for bulk CRM edits. Same rules: local exports, no connectors, no dependencies.
 
 [Install](#start-here) · [Download v0.3.0](https://github.com/m7mdwb/martech-verify/releases/tag/v0.3.0)
 
@@ -41,7 +41,7 @@ or [watch the MP4 recording](https://github.com/m7mdwb/martech-change-guard/raw/
 Install the bundle, add one or more exports to your working folder, and ask the umbrella
 skill to choose the relevant checks.
 
-**Codex** — paste this into Codex:
+**Codex.** Paste this into Codex:
 
 ```text
 $skill-installer Install all skills from https://github.com/m7mdwb/martech-verify
@@ -54,7 +54,7 @@ $martech-audit Audit the marketing exports in this folder. Tell me what to fix f
 what needs investigation, and what the files cannot prove.
 ```
 
-**Claude Code** — install from the repository's marketplace:
+**Claude Code.** Install from the repository's marketplace:
 
 ```bash
 claude plugin marketplace add m7mdwb/martech-verify
@@ -68,7 +68,7 @@ Then run:
 findings and explain them without exposing raw customer data.
 ```
 
-`martech-audit` is the front door, not another scanner. It inspects the supplied filenames
+`martech-audit` is the front door and adds no detectors of its own. It inspects the supplied filenames
 and headers, selects the smallest useful set of specialist skills, runs their bundled
 deterministic tools, and combines the evidence into **Fix now**, **Investigate**, and
 **Coverage**. You can also call any specialist directly.
@@ -134,9 +134,9 @@ reports and what actually happened, and you find them by putting two systems sid
 | [`conversion-reconcile`](skills/conversion-reconcile) | Specialist | The platform says 400, the CRM says 260. Which likely cause fits the evidence? |
 | [`routing-simulate`](skills/routing-simulate) | Specialist | Where does each lead land, which rules never fire, and which are shadowed? |
 
-The four specialists are executable workflows, not prompt-only advice. The agent runs the
-bundled tool, interprets its `0`/`1`/`2` result correctly, explains the evidence in plain
-language, and preserves the tool's safety boundaries.
+Each specialist is an executable workflow. The agent runs the bundled tool, reads its
+`0`/`1`/`2` exit code correctly, explains the evidence in plain language, and keeps the
+tool's safety boundaries.
 
 ## Direct command-line use
 
@@ -175,7 +175,7 @@ pii-scan · 18 values read from ga4_pages_sample.csv (column 'page_location')
   ! the value itself was verified   ? the parameter name says so, the value was not verified
 ```
 
-## The flagship, in one screen
+## The flagship: conversion-reconcile
 
 ```
   platform     420 rows
@@ -183,21 +183,28 @@ pii-scan · 18 values read from ga4_pages_sample.csv (column 'page_location')
   joined on 'transaction_id': 246 matched · 174 platform-only · 0 crm-only
 
   RANKED CAUSES
+  --------------------------------------------------------------------------
   1. trigger_matching_too_broadly   (confidence 0.90)
-     The excess is not spread out. It is almost all on one value of 'page_path'.
+     The excess is not spread out. It is almost all on one value of
+     'page_path'.
 
        Evidence: 174 of 174 unmatched platform rows (100%) carry
        page_path='/checkout/success', while that value accounts for only 24%
        of rows that did match. A systemic problem inflates everything evenly;
        this does not.
 
-       What to do: Read the trigger behind the conversion tag on that path.
-       The usual cause is a 'contains' or regex condition matching more pages
-       than intended — a path regex without anchors is the classic.
+       What to do: Read the trigger behind the conversion tag on
+       page_path='/checkout/success'. The usual cause is a 'contains' or
+       regex condition that matches more pages than intended — a path regex
+       without anchors is the classic. Fire the tag in preview mode on a page
+       you expect it NOT to fire on.
+
+  Confidence is how well the divergence fits this shape, not how likely the
+  fix is to work. Read the evidence line before acting on the label.
 ```
 
-Four synthetic scenarios ship with the repo — clean, duplicated events, a trigger firing on
-one path, a one-day timezone offset. The test asserts each gets the right top diagnosis and
+Four synthetic scenarios ship with the repo: clean, duplicated events, a trigger firing on
+one path, and a one-day timezone offset. The test asserts each gets the right top diagnosis and
 that the three faulty ones get three *different* ones, because a detector that always
 answered "duplicate events" would pass a single-scenario test and be useless.
 
@@ -230,8 +237,8 @@ comfortable; a hundred million rows is not, and streaming will be added when som
 actually hits the wall rather than in anticipation of it.
 
 **`routing-simulate` models its own small DSL, not LeanData or Salesforce semantics.** You
-transcribe your rules into it. That transcription is deliberate — writing the rules out in
-one place is where a surprising share of the findings come from.
+transcribe your rules into it. That is deliberate, because writing the rules out in one
+place is where a surprising share of the findings come from.
 
 ## Principles
 
@@ -240,20 +247,19 @@ same claim as a parameter called `email`. Tools that blur the two get ignored.
 
 **Never print what you just flagged.** Every value is redacted, in the table, in the
 locations and in the JSON. The redaction test failed on the first run and caught the
-scanner reprinting a card number that lived in a URL path — which is exactly the bug the
-scanner exists to find, committed by the scanner.
+scanner reprinting a card number that lived in a URL path. That is the bug the scanner
+exists to find, committed by the scanner.
 
 **A false positive is more expensive than a missed finding.** One wrong alarm and nobody
 opens the report again. `example.com` addresses, Luhn-failing order IDs and ordinary
 campaign parameters stay silent.
 
-**Silence is a result.** A clean run says so plainly rather than implying a clean bill of
-health, and the repaired routing fixture is tested for producing *no* output — a linter that
-still complains after you fixed everything it asked for is one nobody fixes anything for.
+**Silence is a result.** A clean run says so plainly, and the repaired routing fixture is
+tested for producing *no* output, because a linter that still complains after you fixed
+everything it asked for is one nobody fixes anything for.
 
 **Say what the answer does not cover.** These read the export you supplied. A one-month
-export answers a one-month question, and the tool says so rather than implying a clean bill
-of health.
+export answers a one-month question, and the tool says so.
 
 ## Tests
 
@@ -264,7 +270,7 @@ python tests/run_all.py
 No test framework, no dependencies. Each fixture has planted defects and the tests assert
 the skill finds exactly those and invents nothing.
 
-`test_malformed_input.py` runs every skill against every way a real export is broken —
+`test_malformed_input.py` runs every skill against every way a real export is broken:
 empty, header-only, ragged rows, a BOM, cp1252 from Excel, a truncated JSON-lines file, a
 200,000-character field, NUL bytes, and a PNG renamed to `.csv`. The contract is narrow and
 absolute: **never traceback, exit 0/1/2 and nothing else, and if you give up say something

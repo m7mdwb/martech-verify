@@ -33,11 +33,11 @@ If the user needs help preparing an export, read [references/input-guide.md](ref
 
 - "Why is one campaign showing up as three rows?"
 - "Why is so much of our traffic in Unassigned?"
-- "We're rolling out a new UTM convention" — measure the drift before writing the rules.
+- "We're rolling out a new UTM convention." Measure the drift before writing the rules.
 - Inheriting an account: this is the fastest read on how disciplined the previous team was.
 - After an email send, a paid launch, or any hand-off to an agency.
 
-Every marketing skill collection publishes UTM *advice* — naming conventions, a builder, a
+Every marketing skill collection publishes UTM *advice*: naming conventions, a builder, a
 taxonomy template. None of them will look at the URLs you already have.
 
 ## How to run it
@@ -60,7 +60,7 @@ export, or the ad platforms' final URLs.
 | Rule | What it costs you |
 |---|---|
 | `case_drift` | `LinkedIn` and `linkedin` are two rows. Every campaign total is understated. |
-| `near_duplicate` | `q3-demand`, `q3_demand`, `Q3 Demand` — one campaign, three lines, no total. |
+| `near_duplicate` | `q3-demand`, `q3_demand` and `Q3 Demand` are one campaign on three lines, with no total. |
 | `unmapped_medium` | A medium no channel definition recognises lands in **Unassigned**, so the spend disappears from every channel report. `newsletter` is the classic: it feels like a medium and is not one. |
 | `missing_required` | A campaign with no source or medium cannot be grouped with the rest of itself. |
 | `whitespace` | A leading space produces a value that looks identical in the report and is not. |
@@ -75,7 +75,7 @@ export, or the ad platforms' final URLs.
 
 Findings are grouped and counted, and anything fixable carries a `should be:` line with the
 corrected value. For `case_drift` and `near_duplicate` the suggestion is the **most common
-form already in your data**, lower-cased — the taxonomy you actually have rather than one
+form already in your data**, lower-cased. That is the taxonomy you actually have rather than one
 invented for you.
 
 Nothing correct is reported. Clean tagging produces silence, which is the property that
@@ -88,7 +88,7 @@ Fix in this order, because later steps are wasted without earlier ones:
 1. **Stop the source of new bad tags.** A link builder, a template, an agency brief. Drift
    comes from people typing links by hand.
 2. **Decide the canonical value for each cluster** the linter found, and apply it going
-   forward. History cannot be rewritten in the platform — but if warehouse or BigQuery data
+   forward. History cannot be rewritten in the platform, but if warehouse or BigQuery data
    is available, a mapping table applied at query time recovers the historical totals.
 3. **Turn off manual tagging on Google Ads links** if auto-tagging is on, rather than
    maintaining both.
