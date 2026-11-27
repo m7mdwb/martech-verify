@@ -96,11 +96,11 @@ RULES = {
 
 
 class Issue:
-    __slots__ = ("rule", "param", "value", "suggestion", "example")
+    __slots__ = ("rule", "param", "value", "suggestion", "example", "count")
 
-    def __init__(self, rule, param, value, suggestion="", example=""):
+    def __init__(self, rule, param, value, suggestion="", example="", count=1):
         self.rule, self.param = rule, param
-        self.value, self.suggestion, self.example = value, suggestion, example
+        self.value, self.suggestion, self.example, self.count = value, suggestion, example, count
 
     def key(self):
         return (self.rule, self.param, self.value, self.suggestion)
@@ -228,7 +228,7 @@ def corpus_issues(values: list[str]) -> list[Issue]:
                 if value == canonical:
                     continue
                 out.append(Issue(rule, param, value, canonical.lower(),
-                                 f"{n} URL(s) — canonical form used {variants[canonical]}x"))
+                                 f"{n} URL(s) — canonical form used {variants[canonical]}x", n))
     return out
 
 
@@ -241,7 +241,7 @@ def build_report(values: list[str], site: str | None) -> dict:
             g["count"] += 1
     for issue in corpus_issues(values):
         g = grouped.setdefault(issue.key(), {"issue": issue, "count": 0})
-        g["count"] += 1
+        g["count"] += issue.count
 
     rows, severities = [], Counter()
     for g in grouped.values():

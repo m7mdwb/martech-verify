@@ -83,6 +83,11 @@ UNITS = [
          "https://x.test/?utm_source=a&utm_medium=email&utm_campaign=c&utm_content=jane@gmail.com",
          "https://x.test/?utm_source=a&utm_medium=email&utm_campaign=c&utm_content=jane@gmail.com%20",
      ], None)).lower()),
+    ("a drifted spelling used on 5 URLs is counted 5 times, not once",
+     lambda: [r["count"] for r in lint.build_report(
+         ["https://x.test/?utm_source=LinkedIn&utm_medium=cpc&utm_campaign=c"] * 5
+         + ["https://x.test/?utm_source=linkedin&utm_medium=cpc&utm_campaign=c"] * 40,
+         None)["findings"] if r["rule"] == "case_drift"] == [5]),
 ]
 
 
