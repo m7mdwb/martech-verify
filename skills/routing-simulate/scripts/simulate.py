@@ -22,23 +22,7 @@ from collections import Counter, defaultdict
 # Vendored into this folder by tools/sync_shared.py so the skill works when copied alone.
 from _shared import LoadError, load_rows, wrap, use_utf8_stdout  # noqa: E402
 
-# --------------------------------------------------------------------------------------
-# The rules format
-#
-# Deliberately small. A routing DSL that needs a manual does not get maintained, and the
-# rules people actually write are "this field, this comparison, this value", joined by and
-# and or. So: OR of ANDs, no nesting, no parentheses. If a rule cannot be expressed here it
-# is a rule nobody on the revenue team can read either.
-#
-#   {"rules": [
-#       {"name": "DACH enterprise",
-#        "when": "country in DE,AT,CH and employees >= 500",
-#        "assign": "ana"},
-#       {"name": "SMB",
-#        "when": "employees < 50 or plan = starter",
-#        "assign": "round_robin: sam, lee"}
-#   ], "default": "unassigned"}
-# --------------------------------------------------------------------------------------
+# Rules are an OR of ANDs with no nesting or parentheses. references/input-guide.md has the format.
 
 OPERATORS = ("not in", "in", "contains", ">=", "<=", "!=", ">", "<", "=",
              "is not empty", "is empty")
@@ -127,11 +111,8 @@ def fields_used(groups) -> set:
     return {field for group in groups for field, _, _ in group}
 
 
-# --------------------------------------------------------------------------------------
-
 def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict:
-    # People write the rules array on its own, without the wrapper. Say what is wrong
-    # rather than dying on .get() — it is one of the two most likely first-run mistakes.
+    # A bare list is a likely first-run mistake: say so instead of failing on .get().
     if isinstance(rules_doc, list):
         raise RuleError(
             "the rules file is a bare list. Wrap it: {\"rules\": [ ... ], "
@@ -216,9 +197,7 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
             "rule": name, "when": rule["when"], "assign": rule["assign"],
             "matched": isolated[name], "won": won[name],
             "shadowed_by": dict(stolen_by[name].most_common(3)),
-            # A rule above that matches everything this one matches, and more, is an
-            # ordering bug. A rule above that is NARROWER is an ordinary cascade and must
-            # not be reported, or every correctly-placed catch-all becomes a finding.
+            # Only a strictly broader rule above is an ordering bug; a narrower one is a normal cascade.
             "broader_above": sorted(
                 other for other in stolen_by[name]
                 if match_sets[other] > match_sets[name]),

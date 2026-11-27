@@ -30,9 +30,7 @@ CLICK_IDS = ("gclid", "gbraid", "wbraid", "dclid", "fbclid", "msclkid", "ttclid"
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
 
-# GA4's default channel group only recognises certain utm_medium values. Anything else is
-# not "a custom channel" — it is Unassigned, and the spend attached to it disappears from
-# every channel report. These mirror the platform's own definitions.
+# GA4's default channel group. Any other utm_medium lands in Unassigned.
 RECOGNISED_MEDIUM = [
     (re.compile(r"^(.*cp.*|ppc|retargeting|paid.*)$"), "Paid Search / Paid Other"),
     (re.compile(r"^(display|banner|expandable|interstitial|cpm)$"), "Display"),
@@ -166,8 +164,7 @@ def lint_url(url: str, site: str | None) -> list[Issue]:
                              "remove the merge field from the tagged link", url))
 
     if utm.get("utm_campaign") and not (utm.get("utm_source") and utm.get("utm_medium")):
-        # Short label on purpose: "utm_source and utm_medium" is wider than the column and
-        # the finding is what got truncated, which is the one thing that must stay readable.
+        # Short label: the full parameter names are wider than the table column.
         missing = " + ".join(k.replace("utm_", "") for k in ("utm_source", "utm_medium")
                              if not utm.get(k))
         out.append(Issue("missing_required", missing, utm["utm_campaign"], example=url))
@@ -177,8 +174,7 @@ def lint_url(url: str, site: str | None) -> list[Issue]:
         low = medium.lower()
         suggestion = MEDIUM_SUGGESTIONS.get(low, "")
         if not suggestion:
-            # A medium containing "cp" is already recognised, so anything left that mentions
-            # paid, ads or social almost always meant one of these three.
+            # Mediums containing "cp" are already recognised, so what is left meant one of these.
             for needle, fix in ((r"social", "paid-social"), (r"mail", "email"),
                                 (r"(?<![a-z0-9])ads?(?![a-z0-9])", "cpc"), (r"banner", "display")):
                 if re.search(needle, low):

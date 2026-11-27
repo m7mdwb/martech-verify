@@ -26,21 +26,12 @@ from urllib.parse import parse_qsl, unquote, unquote_plus
 # Vendored into this folder by tools/sync_shared.py so the skill works when copied alone.
 from _shared import LoadError, SEVERITY_ORDER, load_values, redact, split_url, wrap, use_utf8_stdout  # noqa: E402
 
-# --------------------------------------------------------------------------------------
-# What counts as personal data
-#
-# Two independent signals, and the tool is careful to say which one fired:
-#   VALUE signals  - the value itself is verifiably personal (an address that parses as an
-#                    email, digits that pass Luhn, an IBAN whose checksum is right).
-#   NAME signals   - the parameter is called "email" or "phone". Suggestive, not proof.
-# A name signal alone is never reported as confirmed. That distinction is the difference
-# between a report someone acts on and a report someone stops reading.
-# --------------------------------------------------------------------------------------
+# A VALUE signal means the value itself verifies (parses, passes Luhn, checksums). A NAME signal
+# is only the parameter name and is never reported as confirmed.
 
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}")
-# Phone numbers are the easiest thing in this file to get wrong: order ids, timestamps and
-# product codes are all digit runs. Only two shapes are trusted — an explicit E.164 number,
-# or a classic separated format. Everything else needs a parameter name to corroborate it.
+# Only E.164 and classic separated formats are trusted as phones. Other digit runs (order ids,
+# timestamps) need a phone-like parameter name to corroborate them.
 E164_RE = re.compile(r"\+\d{7,15}(?!\d)")
 SEPARATED_PHONE_RE = re.compile(r"(?<!\d)(?:\(\d{2,4}\)[\s.\-]?\d{3,4}[\s.\-]?\d{3,4}"
                                 r"|\d{3,4}[\s.\-]\d{3,4}[\s.\-]\d{3,4})(?!\d)")
@@ -72,8 +63,7 @@ BENIGN_VALUES = {"", "-", "n/a", "na", "null", "none", "undefined", "(not set)",
                  "false", "true", "test", "example"}
 BENIGN_EMAIL_DOMAINS = ("example.com", "example.org", "example.net", "test.com",
                         "domain.com", "email.com", "yourdomain.com", "sentry.io")
-# Publicly documented test card numbers. Still a finding — a real form posted them — but
-# not a customer's card, and saying so keeps the severity honest.
+# Public test cards are still a finding (a real form posted them) but not a customer's card.
 TEST_CARDS = {"4111111111111111", "4242424242424242", "5555555555554444",
               "378282246310005", "6011111111111117", "5105105105105100"}
 
@@ -107,10 +97,6 @@ REMEDIATION = {
                      "historical collection as a reportable incident under your DPA process.",
 }
 
-
-# --------------------------------------------------------------------------------------
-# Detection
-# --------------------------------------------------------------------------------------
 
 def luhn_ok(digits: str) -> bool:
     total, alt = 0, False
@@ -166,12 +152,10 @@ def maybe_base64(value: str) -> str | None:
 
 
 def safe_location(text: str) -> str:
-    """Redact a path before it is ever shown as a location.
+    """Redact a path before it is shown as a location.
 
-    Paths carry personal data too — /receipt/4539578763621486/print is a real shape — and
-    the "where it is coming from" section would otherwise reprint in full the exact value
-    it just flagged. Caught by this repo's own redaction test, which is the whole argument
-    for having one: a scanner that leaks in its own report is the bug it is looking for.
+    Paths carry personal data too (/receipt/4539578763621486/print), and the location list
+    would otherwise reprint the value just flagged.
     """
     def _card(m):
         digits = re.sub(r"[ \-]", "", m.group(0))
@@ -221,8 +205,7 @@ def scan_value(value: str, param: str, location: str, depth: int = 0) -> list[Fi
     benign_value_seen = False
     v = (value or "").strip()
     if v.lower() in BENIGN_VALUES:
-        # An empty PII-named parameter is still worth one medium: the plumbing exists and
-        # will carry a real value the moment someone fills the field in.
+        # An empty PII-named parameter still shows the leak path exists.
         fam = _name_family(param)
         if fam and depth == 0:
             out.append(Finding(fam, "medium", "name", param, "(empty)", location,
@@ -232,8 +215,7 @@ def scan_value(value: str, param: str, location: str, depth: int = 0) -> list[Fi
     for m in EMAIL_RE.finditer(v):
         addr = m.group(0)
         if addr.lower().endswith(BENIGN_EMAIL_DOMAINS):
-            # Deliberately excluded, so the parameter name must not resurrect it below.
-            # Reporting example.com as a leak is how an audit tool loses its reader.
+            # Cleared on purpose, so the parameter name below must not resurrect it.
             benign_value_seen = True
             continue
         out.append(Finding("email", "critical", "value", param, redact(addr, "email"),
@@ -269,9 +251,7 @@ def scan_value(value: str, param: str, location: str, depth: int = 0) -> list[Fi
         out.append(Finding("jwt", "critical", "value", param, redact(m.group(0), "jwt"),
                            location, "session or auth token in a URL"))
 
-    # The parameter name is the weakest signal, so it only speaks when nothing stronger
-    # already has. If any value in this parameter was verified — or was examined and
-    # deliberately cleared — the name adds nothing but a duplicate row.
+    # The parameter name is the weakest signal: it speaks only when no value was verified or cleared.
     fam = _name_family(param)
     if fam and not out and not benign_value_seen:
         severity = "critical" if fam in ("credential", "government_id") else "high"
@@ -296,11 +276,7 @@ def scan_entry(entry: str) -> list[Finding]:
     if not raw:
         return []
 
-    # ⚠️ Parse BEFORE decoding, never after. `parse_qsl` reads form encoding, where "+"
-    # means a space — so unquoting the whole URL first turns "%2B35799123456" into
-    # " 35799123456" and a verified E.164 phone number silently degrades into an
-    # unverified guess. Found by reading the scanner's own output against a fixture whose
-    # answer was known.
+    # Parse before decoding: parse_qsl reads "+" as a space, which would corrupt "%2B3579...".
     parts = split_url(raw)
     location = safe_location(parts.path or raw)[:80]
 
@@ -308,27 +284,19 @@ def scan_entry(entry: str) -> list[Finding]:
     pairs = parse_qsl(parts.query, keep_blank_values=True) if parts.query else []
     for key, val in pairs:
         findings.extend(scan_value(val, key, location))
-        # Redirect chains double-encode. Only rescan when decoding actually changed
-        # something, so ordinary values are not scanned twice — and use unquote, NOT
-        # unquote_plus: parse_qsl has already applied form decoding, and applying it twice
-        # eats the "+" of an E.164 number and downgrades a verified phone to a guess.
+        # Redirect chains double-encode. unquote, not unquote_plus: parse_qsl already did form decoding.
         again = unquote(val)
         if again != val:
             findings.extend(scan_value(again, key, location))
     if parts.query and not pairs:
         findings.extend(scan_value(unquote_plus(parts.query), "(query)", location))
 
-    # The path and fragment carry personal data too: /order/confirm/name@example.co is a
-    # real shape. unquote, not unquote_plus — a "+" in a path is a literal plus.
+    # Paths and fragments carry personal data too. unquote, not unquote_plus: "+" is literal here.
     for chunk, label in ((parts.path, "(path)"), (parts.fragment, "(fragment)")):
         if chunk:
             findings.extend(scan_value(unquote(chunk), label, location))
     return findings
 
-
-# --------------------------------------------------------------------------------------
-# Reporting
-# --------------------------------------------------------------------------------------
 
 def build_report(values: list[str]) -> dict:
     grouped: dict[tuple, dict] = {}

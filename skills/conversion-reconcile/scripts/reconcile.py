@@ -73,10 +73,7 @@ class Diagnosis:
                 "headline": self.headline, "evidence": self.evidence, "action": self.action}
 
 
-# --------------------------------------------------------------------------------------
-# Detectors. Each returns a Diagnosis or None, and every one of them states the evidence
-# that fired it — a diagnosis a user cannot check is a guess wearing a lab coat.
-# --------------------------------------------------------------------------------------
+# Each detector returns a Diagnosis or None and states the evidence that fired it.
 
 def detect_key_mismatch(ctx) -> Diagnosis | None:
     """Runs first and outranks everything, because if the join is wrong the rest is noise."""
@@ -261,7 +258,6 @@ DETECTORS = (detect_key_mismatch, detect_duplicate_ids, detect_concentrated_exce
              detect_date_offset, detect_step_change, detect_flat_multiple, detect_undercount)
 
 
-# --------------------------------------------------------------------------------------
 
 def build_context(p_rows, p_fields, c_rows, c_fields, key=None):
     if key:

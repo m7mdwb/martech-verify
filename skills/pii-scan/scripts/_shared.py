@@ -26,10 +26,8 @@ class LoadError(ValueError):
 
 
 def _raise_field_limit() -> None:
-    """csv refuses fields over 131,072 characters by default and raises rather than
-    truncating. A single base64 blob or a long redirect URL in one cell is enough, and
-    "field larger than field limit" is not a sentence anyone can act on. Walk the limit
-    down from sys.maxsize because some platforms reject the largest value."""
+    """csv raises on fields over 131,072 characters. Walk the limit down from sys.maxsize
+    because some platforms reject the largest value."""
     limit = sys.maxsize
     while True:
         try:
@@ -43,22 +41,17 @@ _raise_field_limit()
 
 SEVERITY_ORDER = ["critical", "high", "medium"]
 
-# Column names that carry a URL, in the exports people actually have. Ordered: exact
-# matches are tried before substring matches, so "page_location" beats "location".
+# Exact matches are tried before substrings, so "page_location" beats "location".
 URL_COLUMN_HINTS = ("page_location", "page location", "page_path", "page path", "pagepath",
                     "url", "landing page", "landing_page", "page", "request", "request_uri",
                     "link", "location", "href", "param_value", "event_param_value", "value")
 
 
 def use_utf8_stdout() -> None:
-    """Make stdout safe for the report's own characters.
+    """Make stdout safe for the report's '·' and '└─'.
 
-    The reports contain '·' and '└─'. When stdout is a pipe or a redirect, Python uses the
-    locale encoding, which on a Windows console is cp1252 — so `python scan.py x.csv > out.txt`
-    died with a UnicodeEncodeError and printed nothing at all. Every test in this repo set
-    PYTHONIOENCODING, which is exactly why nobody noticed until a tool was run from another
-    tool. Called from each CLI's main() rather than on import, because a library that
-    reconfigures your streams when you import it is a library that surprises you.
+    Redirected output uses the locale encoding (cp1252 on Windows) and would raise
+    UnicodeEncodeError. Called from each main(), not on import, so importing has no side effects.
     """
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -78,7 +71,7 @@ def split_url(url: str):
 
 
 def decode_bytes(raw: bytes) -> str:
-    """Real exports arrive with a BOM, or from Excel in cp1252. Never raise on encoding."""
+    """Exports arrive with a BOM or from Excel in cp1252. Never raise on encoding."""
     for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
         try:
             return raw.decode(enc)
@@ -94,9 +87,7 @@ def _read_text(path: str) -> str:
     if not raw.strip():
         raise LoadError(f"{path} contains no data. Export at least one data row and try again.")
 
-    # A renamed PNG used to decode as latin-1 and receive a reassuring clean result. NULs
-    # also usually mean a binary file or UTF-16 export, neither of which these tools can
-    # interpret safely. Fail closed rather than auditing an accidental byte soup.
+    # A magic header or NUL bytes mean a binary or UTF-16 file: fail closed rather than audit it.
     magic = ((b"\x89PNG\r\n\x1a\n", "PNG image"), (b"\xff\xd8\xff", "JPEG image"),
              (b"GIF87a", "GIF image"), (b"GIF89a", "GIF image"),
              (b"%PDF-", "PDF document"), (b"PK\x03\x04", "ZIP or XLSX file"))
@@ -128,12 +119,10 @@ def _looks_like_header(fields: list[str]) -> bool:
 
 
 def _header_delimiter(lines: list[str]) -> str | None:
-    """Recover a delimiter when Sniffer rejects a malformed table.
+    """Recover a delimiter when Sniffer rejects a ragged table.
 
-    Sniffer quite reasonably gives up on ragged rows. Falling all the way back to
-    "one value per line" is not reasonable when the first row is plainly a delimited
-    export header: it turns broken CSV into a clean scan. Only use this narrow fallback
-    for a recognisable header so ordinary logs containing commas keep working as lines.
+    Falling back to one value per line would turn a broken CSV into a clean scan, so this only
+    applies when the first row is a recognisable header. Ordinary logs with commas stay lines.
     """
     first = lines[0]
     for delimiter in (",", ";", "\t", "|"):
