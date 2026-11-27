@@ -127,7 +127,7 @@ fixtures separately, deterministically.
 
 ## Conventions
 
-- Python 3.9+, standard library only. No install step.
+- Python 3.10+, standard library only. No install step.
 - Exit 0 means no reportable findings, 1 means findings, 2 means the input could not
   support a trustworthy result. Exit 2 is never a clean verdict.
 - Every skill ships a fixture with known planted defects, and a test that asserts it finds

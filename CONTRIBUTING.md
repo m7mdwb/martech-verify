@@ -12,7 +12,7 @@ Participation is subject to the repository's [Code of Conduct](CODE_OF_CONDUCT.m
   go directly to a pull request.
 - Reproduce bugs with the smallest synthetic input possible. Never submit customer data,
   production URLs, credentials or real personal information.
-- Preserve the runtime baseline: Python 3.9+, standard library only.
+- Preserve the runtime baseline: Python 3.10+, standard library only.
 - Keep every specialist installable as a standalone folder. It must not import from outside
   its own skill directory.
 

@@ -140,7 +140,7 @@ tool's safety boundaries.
 
 ## Direct command-line use
 
-The scripts also run without an agent. They require Python 3.9+ and no packages.
+The scripts also run without an agent. They require Python 3.10+ and no packages.
 
 ```bash
 git clone https://github.com/m7mdwb/martech-verify.git

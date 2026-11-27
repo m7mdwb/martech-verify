@@ -12,9 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The README claims 3.9+. Claiming it and testing it are different things, so the
+        # The README claims 3.10+. Claiming it and testing it are different things, so the
         # oldest supported version is in the matrix rather than assumed.
-        python-version: ["3.9", "3.11", "3.13"]
+        python-version: ["3.10", "3.11", "3.13"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -57,7 +57,7 @@ body:
       options:
         - label: The proposal works from local exports without connectors, API keys, subscriptions, or a service.
           required: true
-        - label: The runtime can remain Python 3.9+ standard-library only.
+        - label: The runtime can remain Python 3.10+ standard-library only.
           required: true
         - label: I can provide deterministic synthetic fixtures without real customer data.
           required: true
