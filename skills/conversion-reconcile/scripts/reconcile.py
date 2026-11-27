@@ -8,7 +8,7 @@ of the disagreement, and matches that shape against a ranked list of named cause
     python reconcile.py --platform ga4.csv --crm crm.csv
     python reconcile.py --platform ads.csv --crm hubspot.csv --key transaction_id --json
 
-Exit codes: 0 no material divergence · 1 divergence diagnosed · 2 could not read input.
+Exit codes: 0 no material divergence · 1 material divergence (named or not) · 2 could not read input.
 """
 from __future__ import annotations
 
@@ -367,6 +367,11 @@ def render(report: dict, platform: str, crm: str) -> str:
              f"{report['crm_only_ids']:,} crm-only")
     L.append("")
 
+    if not report["diagnoses"] and report["material"]:
+        L.append(f"  The totals differ by {delta:+.0%} and no known divergence shape fits.")
+        L.append("  Read the unmatched ids directly: this tool cannot name the cause.")
+        return "\n".join(L)
+
     if not report["diagnoses"]:
         L.append("  The two sides agree within tolerance, and no known divergence shape fits.")
         L.append("  That is not the same as 'the tracking is correct' — it means these two")
@@ -412,7 +417,7 @@ def main(argv=None) -> int:
         return 2
     report = build_report(ctx)
     print(json.dumps(report, indent=2) if args.json else render(report, args.platform, args.crm))
-    return 1 if report["diagnoses"] else 0
+    return 1 if report["material"] else 0
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ import datetime
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "skills" / "conversion-reconcile" / "scripts"))
@@ -105,6 +106,8 @@ def main() -> int:
          lambda: reports["timezone_offset"]["ratio"] == 1.0),
         ("join key auto-detected as transaction_id",
          lambda: all(r["join_key"] == "transaction_id" for r in reports.values())),
+        ("a 30% gap no detector can name is not called 'agreement', and exits 1",
+         lambda: _unnamed_gap() == (1, False)),
         ("a time after the date does not hide the date",
          lambda: reconcile.parse_date("3/4/2024 10:15") == datetime.date(2024, 4, 3)
          and reconcile.parse_date("2024-03-04T10:15:00Z") == datetime.date(2024, 3, 4)),
@@ -124,6 +127,22 @@ def main() -> int:
     print("-" * 78)
     print(f"{total - fails}/{total} passed" if not fails else f"{fails} FAILED of {total}")
     return 1 if fails else 0
+
+
+def _unnamed_gap() -> tuple[int, bool]:
+    """130 platform rows against 100 CRM rows, extras spread evenly: no detector fits."""
+    rows = [(f"T{i}", f"/p{i % 4}") for i in range(130)]
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, subset in (("platform", rows), ("crm", rows[:100])):
+            lines = ["transaction_id,page_path"] + [f"{a},{b}" for a, b in subset]
+            (pathlib.Path(tmp) / f"{name}.csv").write_text("\n".join(lines) + "\n",
+                                                           encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "skills" / "conversion-reconcile" / "scripts" / "reconcile.py"),
+             "--platform", str(pathlib.Path(tmp) / "platform.csv"),
+             "--crm", str(pathlib.Path(tmp) / "crm.csv")],
+            capture_output=True, text=True, encoding="utf-8")
+    return proc.returncode, "agree within tolerance" in proc.stdout
 
 
 def run_cli(scenario: str) -> int:
