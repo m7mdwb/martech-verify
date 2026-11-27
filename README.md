@@ -101,8 +101,8 @@ sources: [`pii-scan`](skills/pii-scan/references/input-guide.md),
 
 ## Why another marketing skills repo
 
-There are about 150 marketing skills published for Claude across the largest public
-collections. Nearly all of them share two properties:
+There are over 170 marketing skills published for Claude across the three biggest public
+collections (46 + 56 + 75, counted in August 2026). Nearly all of them share two properties:
 
 **The free ones give advice. The ones that read your data want an account.** Schema
 references, naming conventions, checklists, templates. The moment a skill touches real

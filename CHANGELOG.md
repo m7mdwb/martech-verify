@@ -16,7 +16,13 @@
   exits 1. It used to print "the two sides agree" and exit 0.
 - `routing-simulate` accepts `AND` and `OR` in any case, rejects non-text `when`, `assign`,
   `default` and duplicate rule names with exit 2, and shows only rule-tested columns and a
-  row number for unrouted leads.
+  data row number for unrouted leads. `and` and `or` inside a value ("Research and
+  Development") are kept as part of the value.
+- `pii-scan` scans the host of a URL (an email in `https://jane@gmail.com`), redacts cards
+  before phones in locations, and never prints the raw query as a location.
+- `conversion-reconcile` infers the slash-date order once from both files together.
+- `utm-lint` finds double-encoded emails and keeps suggestions for `googleads`, `bingads`
+  and similar run-together mediums.
 
 ## v0.3.0 (2026-09-01)
 

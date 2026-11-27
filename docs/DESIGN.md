@@ -2,8 +2,8 @@
 
 ## The gap this exists to fill
 
-About 150 marketing skills are published for Claude across the three largest public
-collections. Two things are true of nearly all of them:
+Over 170 marketing skills are published for Claude across the three biggest public
+collections (46 + 56 + 75, counted in August 2026). Two things are true of nearly all of them:
 
 1. **The free ones give advice, and the ones that touch real data need a vendor account.**
    Schema references, naming conventions, checklists, templates. The moment a skill
