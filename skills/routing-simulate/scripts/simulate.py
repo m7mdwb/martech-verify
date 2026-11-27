@@ -49,16 +49,35 @@ def parse_condition(text: str):
                     f"Expected 'field op value' using one of: {', '.join(OPERATORS)}")
 
 
+def _is_condition(text: str) -> bool:
+    try:
+        parse_condition(text)
+    except RuleError:
+        return False
+    return True
+
+
 def parse_when(when: str):
-    """'a and b or c' -> [[a, b], [c]]. AND binds tighter than OR, as everyone expects."""
-    groups = []
-    for disjunct in re.split(r"\s+or\s+", when, flags=re.IGNORECASE):
-        clauses = [parse_condition(c)
-                   for c in re.split(r"\s+and\s+", disjunct, flags=re.IGNORECASE) if c.strip()]
-        if clauses:
-            groups.append(clauses)
-    if not groups:
+    """'a and b or c' -> [[a, b], [c]]. AND binds tighter than OR, as everyone expects.
+
+    and/or are connectors in any case, but only where what follows reads as a condition:
+    "industry = Research and Development" keeps its value intact.
+    """
+    if not when.strip():
         raise RuleError(f"empty condition: {when!r}")
+    tokens = re.split(r"\s+(and|or)\s+", when.strip(), flags=re.IGNORECASE)
+    clauses, joins = [tokens[0]], []
+    for connector, piece in zip(tokens[1::2], tokens[2::2]):
+        if _is_condition(piece):
+            joins.append(connector.lower())
+            clauses.append(piece)
+        else:
+            clauses[-1] += f" {connector} {piece}"
+    groups = [[]]
+    for i, clause in enumerate(clauses):
+        if i and joins[i - 1] == "or":
+            groups.append([])
+        groups[-1].append(parse_condition(clause))
     return groups
 
 
@@ -158,7 +177,7 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
     assignments = Counter()
     won = Counter()
     isolated = Counter()
-    unrouted = []       # (row number in the leads file, lead)
+    unrouted = []       # (1-based data row, lead)
     stolen_by: dict[str, Counter] = defaultdict(Counter)
     match_sets: dict[str, set] = defaultdict(set)
 
@@ -176,7 +195,7 @@ def simulate(rules_doc: dict, leads: list[dict], lead_fields: list[str]) -> dict
                 stolen_by[rule["name"]][winner["name"]] += 1
         if winner is None:
             assignments[default_owner] += 1
-            unrouted.append((lead_index + 2, lead))
+            unrouted.append((lead_index + 1, lead))
             continue
         won[winner["name"]] += 1
         target = winner["assign"]

@@ -153,6 +153,17 @@ def main() -> int:
          lambda: _raises(sim.simulate, {"rules": [{"name": "A", "when": "a = 1", "assign": "x"},
                                                    {"name": "A", "when": "a = 2", "assign": "y"}]},
                          [], [])),
+        ("'And' inside a value is not a connector",
+         lambda: sim.parse_when("industry = Research And Development")
+         == [[("industry", "=", "Research And Development")]]),
+        ("'OR' inside a list value is not a connector",
+         lambda: sim.parse_when("industry in Oil OR Gas, Mining")
+         == [[("industry", "in", "Oil OR Gas, Mining")]]),
+        ("a real connector still splits after a value containing one",
+         lambda: sim.parse_when("industry = Research and Development AND employees > 5")
+         == [[("industry", "=", "Research and Development"), ("employees", ">", "5")]]),
+        ("the unrouted sample row is the data row number",
+         lambda: run(FIX / "routing_rules.json")[0]["unrouted_sample"][0]["row"] == 14),
         ("unrouted samples show only fields a rule tests, never other columns",
          lambda: _sample_is_minimal()),
     ]

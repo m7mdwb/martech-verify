@@ -89,7 +89,7 @@ many leads: a hundred rows of last month beats a synthetic thousand.
 | `dead_rule` | A rule for a segment that does not exist in the data. Someone's plan for a market that never arrived. |
 | `shadowed_rule` | The rule matches leads and wins none, because a broader rule above it takes them all. This is the expensive one and the hardest to see by reading the file. |
 | `broader_rule_above` | A partial version of the same thing: a rule loses most of its matches to something above it that matches everything it matches and more. |
-| `unrouted_leads` | Leads that match nothing and fall to the default. Reported with a sample (row number and the columns the rules test, never the rest of the row), so you can see what they have in common. |
+| `unrouted_leads` | Leads that match nothing and fall to the default. Reported with a sample (the data row number and the columns the rules test, never the rest of the row), so you can see what they have in common. |
 | `load_imbalance` | One owner receiving several times what the lightest receives. |
 
 **A catch-all placed below the specific rules is correct design and is never reported**,
