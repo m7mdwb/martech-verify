@@ -46,8 +46,7 @@ RECOGNISED_MEDIUM = [
 ]
 # The near-misses seen most often, and what they were meant to be.
 MEDIUM_SUGGESTIONS = {
-    "paid social": "paid-social", "paidsocial": "paid-social", "social paid": "paid-social",
-    "ppc ": "ppc", "cost per click": "cpc", "pay per click": "cpc", "adwords": "cpc",
+    "social paid": "paid-social", "cost per click": "cpc", "pay per click": "cpc", "adwords": "cpc",
     "google ads": "cpc", "newsletter": "email", "mail": "email", "emails": "email",
     "facebook": "paid-social", "linkedin": "paid-social", "instagram": "paid-social",
     "organic social": "social", "socialmedia": "social", "banner ad": "display",
@@ -180,9 +179,9 @@ def lint_url(url: str, site: str | None) -> list[Issue]:
         if not suggestion:
             # A medium containing "cp" is already recognised, so anything left that mentions
             # paid, ads or social almost always meant one of these three.
-            for needle, fix in (("social", "paid-social"), ("mail", "email"),
-                                ("ad", "cpc"), ("banner", "display")):
-                if needle in low:
+            for needle, fix in ((r"social", "paid-social"), (r"mail", "email"),
+                                (r"(?<![a-z0-9])ads?(?![a-z0-9])", "cpc"), (r"banner", "display")):
+                if re.search(needle, low):
                     suggestion = fix
                     break
         out.append(Issue("unmapped_medium", "utm_medium", medium, suggestion, url))

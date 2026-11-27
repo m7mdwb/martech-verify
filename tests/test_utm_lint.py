@@ -88,6 +88,12 @@ UNITS = [
          ["https://x.test/?utm_source=LinkedIn&utm_medium=cpc&utm_campaign=c"] * 5
          + ["https://x.test/?utm_source=linkedin&utm_medium=cpc&utm_campaign=c"] * 40,
          None)["findings"] if r["rule"] == "case_drift"] == [5]),
+    ("'lead-gen' is not suggested to become cpc just because it contains 'ad'",
+     lambda: [i.suggestion for i in lint.lint_url(
+         "https://x.test/?utm_source=x&utm_medium=lead-gen&utm_campaign=c", None)] == [""]),
+    ("a medium naming ads still suggests cpc",
+     lambda: [i.suggestion for i in lint.lint_url(
+         "https://x.test/?utm_source=x&utm_medium=search_ads&utm_campaign=c", None)] == ["cpc"]),
 ]
 
 
